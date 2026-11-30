@@ -3,15 +3,28 @@ using KnowledgeHub.Application.Abstractions.VectorSearch;
 using KnowledgeHub.Application.Documents;
 using KnowledgeHub.Domain.Documents;
 using KnowledgeHub.Infrastructure;
+using Microsoft.AspNetCore.Http.Features;
+
+const long MaxUploadBytes = 100L * 1024 * 1024; // 100 MB
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = MaxUploadBytes;
+});
+
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = MaxUploadBytes;
+});
 
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
-        policy.WithOrigins("http://localhost:5173")
+        policy.WithOrigins("http://localhost:5173", "http://127.0.0.1:5173")
             .AllowAnyHeader()
             .AllowAnyMethod());
 });
