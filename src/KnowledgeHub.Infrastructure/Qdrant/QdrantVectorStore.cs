@@ -4,7 +4,6 @@ using KnowledgeHub.Domain.Documents;
 using Microsoft.Extensions.Options;
 using Qdrant.Client;
 using Qdrant.Client.Grpc;
-using static Qdrant.Client.Grpc.Conditions;
 
 namespace KnowledgeHub.Infrastructure.Qdrant;
 
@@ -67,7 +66,7 @@ public sealed class QdrantVectorStore : IVectorStore
         VectorSearchFilter? filter,
         CancellationToken ct)
     {
-        var qdrantFilter = BuildFilter(filter);
+        var qdrantFilter = QdrantAccessFilterBuilder.Build(filter);
 
         var hits = await _client.SearchAsync(
             _options.CollectionName,
@@ -98,42 +97,6 @@ public sealed class QdrantVectorStore : IVectorStore
                 PayloadSchemaType.Keyword,
                 cancellationToken: ct);
         }
-    }
-
-    private static Filter? BuildFilter(VectorSearchFilter? filter)
-    {
-        if (filter is null)
-        {
-            return null;
-        }
-
-        var accessShould = new List<Condition>
-        {
-            Filter(
-                IsEmpty(ChunkPayloadKeys.AllowedRoles) &
-                IsEmpty(ChunkPayloadKeys.AllowedUserIds))
-        };
-
-        if (!string.IsNullOrWhiteSpace(filter.UserId))
-        {
-            accessShould.Add(MatchKeyword(ChunkPayloadKeys.AllowedUserIds, filter.UserId));
-        }
-
-        if (filter.Roles is { Count: > 0 })
-        {
-            foreach (var role in filter.Roles.Where(r => !string.IsNullOrWhiteSpace(r)))
-            {
-                accessShould.Add(MatchKeyword(ChunkPayloadKeys.AllowedRoles, role));
-            }
-        }
-
-        var accessFilter = new Filter { MinShould = new MinShould { MinCount = 1 } };
-        accessFilter.Should.AddRange(accessShould);
-
-        var combined = new Filter();
-        combined.Must.Add(MatchKeyword(ChunkPayloadKeys.TenantId, filter.TenantId));
-        combined.Must.Add(Filter(accessFilter));
-        return combined;
     }
 
     private static PointStruct ToPointStruct(VectorPoint point)

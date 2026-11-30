@@ -1,8 +1,8 @@
 # KnowledgeHub
 
-Local **RAG** demo: ingest documents → overlapping chunks → embeddings → **Qdrant** (with ACL metadata) → grounded answers via **Ollama**.
+**Open source demo** of a local **RAG** pipeline: ingest documents → overlapping chunks → embeddings → **Qdrant** (with ACL metadata) → grounded answers via **Ollama**.
 
-Built as a portfolio / teaching example of a full retrieval-augmented generation pipeline on .NET + React — no paid API keys required.
+Not a production system — a teaching / portfolio example of retrieval-augmented generation on .NET + React with no paid API keys.
 
 ## What this demonstrates
 
@@ -38,6 +38,8 @@ src/
   KnowledgeHub.Application/     # ports + DTOs
   KnowledgeHub.Infrastructure/  # Qdrant, Ollama, PdfPig, chunker, use cases
   KnowledgeHub.Api/             # HTTP endpoints
+tests/
+  KnowledgeHub.Infrastructure.Tests/
 web/                            # React UI
 docker/docker-compose.yml       # qdrant + ollama
 ```
@@ -72,6 +74,14 @@ npm run dev
 ```
 
 Vite proxies `/api` → `http://localhost:5073`.
+
+## Tests
+
+```bash
+dotnet test
+```
+
+Covers overlapping text chunking and Qdrant ACL filter construction.
 
 ## Web UI
 
@@ -113,7 +123,6 @@ RAG response: `{ "answer": "...", "sources": [ ... ] }`.
 - ACL is **request-scoped demo metadata**, not real authentication/authorization.
 - Scanned / image-only PDFs are not supported (no OCR).
 - No relational document store yet — chunk metadata lives in Qdrant payload.
-- No automated tests in this version.
 
 ## License
 
